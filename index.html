@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flip 7 score counter</title>
+<meta name="claude:search" content="A one-screen score counter for Flip 7 with two to eight players. Type each player's round points, tabbing from one player to the next, mark a bust, a freeze or the +15 seven-card bonus, then score the round; totals race towards the target on colour bars. Works like a scorepad or tally sheet for card games, with setup for players and target, undo, new game and soft sound effects.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff6e8,#14110f);--card:light-dark(#ffffff,#221d19);--ink:light-dark(#1d1712,#f6eee4);--mute:light-dark(#7a6c5f,#a99a8b);--line:light-dark(#eadcc8,#3a312a);--hot:#e5322d;--ice:#2aa6d9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.3 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px max(16px,2vw);background:var(--hot);color:#fff}
+h1{font:400 clamp(24px,3.4vw,36px)/1.05 'Lilita One',sans-serif;margin:0}
+#info{font-weight:700;margin-inline-end:auto}
+button{font:800 15px Nunito,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid transparent;cursor:pointer;background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:focus-visible,input:focus-visible{outline:3px solid #2a7de1;outline-offset:2px}
+header button{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.5)}
+header button:disabled{opacity:.45;cursor:default}
+#score{background:#fff;color:var(--hot)}
+#snd svg{width:22px;height:22px;flex:none}
+#snd[aria-pressed=true]{background:#fff;color:var(--hot);border-color:#fff}
+#snd[aria-pressed=false]{background:#5a1210;border-color:#5a1210;color:#ffd2cf}
+#snd[aria-pressed=true] .off,#snd[aria-pressed=false] .on{display:none}
+main{flex:1;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;padding:12px max(16px,2vw) 14px;min-height:0}
+.p{--c:#888;background:var(--card);border-radius:18px;border-top:10px solid var(--c);padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden;box-shadow:0 2px 0 var(--line)}
+.p.lead{box-shadow:0 0 0 3px var(--c)}
+.nm{font:800 18px Nunito,sans-serif;border:0;border-bottom:2px dashed var(--line);background:none;color:var(--ink);padding:4px 0;width:100%}
+.tot{font:400 clamp(40px,calc(30vw / var(--n)),96px)/1 'Lilita One',sans-serif;color:var(--c)}
+.tot small{display:block;font:700 14px Nunito,sans-serif;color:var(--mute);margin-top:4px}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;flex:none}
+.bar i{display:block;height:100%;background:var(--c);transition:width .3s}
+.ent{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:auto}
+.ent input{grid-column:1/-1;font:400 28px 'Lilita One',sans-serif;text-align:center;border:2px solid var(--line);border-radius:12px;padding:6px;background:var(--bg);color:var(--ink);width:100%}
+.ent button{background:var(--bg);border-color:var(--line);padding:0 4px;font-size:15px;width:100%}
+.ent button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.ent button[data-a=frz][aria-pressed=true]{background:var(--ice);border-color:var(--ice)}
+.hist{display:flex;flex-wrap:wrap;gap:4px;overflow:hidden;max-height:3.6em;color:var(--mute);font-weight:700;font-size:14px}
+.hist span{padding:1px 7px;border-radius:8px;background:var(--bg)}
+.hist .b{color:var(--hot)}.hist .f{color:var(--c)}.hist .z{color:var(--ice)}
+.ov{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.55);padding:16px;z-index:2}
+.ov.on{display:grid}
+.box{background:var(--card);border-radius:22px;padding:24px;max-width:440px;width:100%;max-height:100%;overflow:auto;border-top:12px solid var(--wc,var(--hot))}
+.box h2{font:400 clamp(30px,5vw,44px)/1.05 'Lilita One',sans-serif;margin:0 0 10px}
+#win .box{text-align:center}
+#win p{margin:0 0 18px;color:var(--mute);font-weight:700}
+.box button{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.box button.go{background:var(--hot);color:#fff;border-color:var(--hot)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.row>span{font-weight:800;margin-inline-end:auto}
+.row output{font:400 28px 'Lilita One',sans-serif;min-width:1.6em;text-align:center}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#tgt{width:5em;font:700 16px Nunito,sans-serif;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-align:center}
+#names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 18px}
+#names input{font:700 16px Nunito,sans-serif;padding:10px;border:2px solid var(--line);border-left:8px solid var(--c);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.note{font-size:14px;color:var(--mute);margin:-8px 0 14px}
+@media(max-width:760px){
+ main{grid-template-columns:1fr;grid-template-rows:repeat(var(--n),minmax(0,1fr));gap:6px;padding-top:8px}
+ .p{border-top:0;border-left:8px solid var(--c);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.5fr);grid-template-rows:auto 1fr;align-items:center;gap:2px 10px;padding:4px 10px}
+ .nm{grid-column:1;font-size:16px}
+ .tot{grid-column:2;grid-row:1/3;font-size:clamp(30px,8vw,48px);text-align:center}
+ .tot small{display:none}
+ .bar{grid-column:1;grid-row:2;height:8px}
+ .hist{display:none}
+ .ent{grid-column:3;grid-row:1/3;margin:0;gap:3px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ent input{font-size:20px;padding:1px}
+ .ent button{min-height:32px;font-size:12px;padding:0 2px}
+ h1{font-size:22px}
+ header button{padding:0 10px}
+}
+@media(max-height:560px) and (min-width:761px){.hist{display:none}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Flip 7 score counter</h1>
+ <span id="info">Round <span id="rn">1</span> · to <span id="tg">200</span></span>
+ <button id="snd" type="button" aria-pressed="true" title="Toggle sound">
+  <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+  <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/></svg>
+  <span id="sndt">Sound on</span>
+ </button>
+ <button id="setup" type="button">Setup</button>
+ <button id="undo" type="button">Undo</button>
+ <button id="new" type="button">New game</button>
+ <button id="score" type="button">Score round</button>
+</header>
+<main id="board"></main>
+
+<div id="win" class="ov" role="dialog" aria-modal="true" aria-labelledby="wt"><div class="box"><h2 id="wt"></h2><p id="wp"></p><button id="again" class="go" type="button">New game</button> <button id="keep" type="button">Keep playing</button></div></div>
+
+<div id="set" class="ov" role="dialog" aria-modal="true" aria-labelledby="st"><div class="box">
+ <h2 id="st">Setup</h2>
+ <div class="row"><span>Players</span><button id="pm" type="button" aria-label="Fewer players">−</button><output id="pc">5</output><button id="pp" type="button" aria-label="More players">+</button></div>
+ <div class="row"><span>Play to</span><div id="presets"></div><input id="tgt" type="number" inputmode="numeric" min="1" aria-label="Winning score"></div>
+ <p class="note">Changing players or target keeps the scores so far. A new player starts on 0.</p>
+ <div id="names"></div>
+ <div class="acts"><button id="sdone" class="go" type="button">Done</button></div>
+</div></div>
+<script>
+{
+const COLORS=['#e5322d','#f08a00','#1d9a6c','#2a7de1','#9b3fc8','#d6338a','#7a8a12','#8a5a3c'];
+const KEY='flip7-counter-v1',MIN=2,MAX=8;
+const blank=()=>({v:'',bust:false,f7:false,frz:false});
+const fresh=(names,target)=>({target:target||200,players:(names||[1,2,3,4,5].map(n=>'Player '+n)).map(n=>({name:n,rounds:[]})),entry:(names||[1,2,3,4,5]).map(blank),done:false});
+const ok=x=>x&&Array.isArray(x.players)&&x.players.length>=MIN&&x.players.length<=MAX;
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const hd=window.claude?.hot?.data;if(ok(hd))S=hd;
+if(!ok(S))S=fresh();
+S.entry=S.players.map((p,i)=>Object.assign(blank(),S.entry?.[i]));
+window.claude?.hot?.snapshot?.(()=>S);
+const $=id=>document.getElementById(id);
+const board=$('board');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const total=p=>p.rounds.reduce((a,r)=>a+r.pts,0);
+const rounds=()=>Math.max(0,...S.players.map(p=>p.rounds.length));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+// soft sounds
+let muted=false;try{muted=localStorage.getItem(KEY+'-mute')==='1'}catch(e){}
+let ac;
+function tone(f,t,d,type='triangle',v=.18,f2){
+ const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;
+ o.type=type;o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);
+ g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(v,s+.015);g.gain.exponentialRampToValueAtTime(.0001,s+d);
+ o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d+.05);
+}
+const SFX={
+ tap:()=>tone(880,0,.06,'sine',.12),
+ bust:()=>{tone(220,0,.35,'sawtooth',.12,90);tone(165,.05,.35,'square',.06,70)},
+ frz:()=>[2093,1760,1568,1319].forEach((f,i)=>tone(f,i*.05,.3,'sine',.1)),
+ f7:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.07,.22)),
+ round:()=>{tone(660,0,.18,'sine',.16);tone(990,.09,.3,'sine',.14)},
+ undo:()=>tone(600,0,.18,'sine',.12,300),
+ win:()=>{[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.12,i===5?.7:.2,'triangle',.2));[262,392].forEach((f,i)=>tone(f,.6+i*.02,.8,'sine',.1))}
+};
+function play(n){
+ if(muted)return;
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();SFX[n]()}catch(e){}
+}
+
+function render(){
+ const tots=S.players.map(total),max=Math.max(...tots);
+ board.style.setProperty('--n',S.players.length);
+ board.innerHTML=S.players.map((p,i)=>{
+  const e=S.entry[i],t=tots[i];
+  const hist=p.rounds.slice().reverse().map(r=>`<span class="${r.bust?'b':r.f7?'f':r.frz?'z':''}">${r.bust?'bust':(r.f7?'★':'')+r.pts+(r.frz?' frozen':'')}</span>`).join('');
+  return `<section class="p${max>0&&t===max?' lead':''}" style="--c:${COLORS[i]}">
+   <input class="nm" id="nm${i}" data-i="${i}" value="${esc(p.name)}" aria-label="Player ${i+1} name" maxlength="16">
+   <div class="tot">${t}<small>${Math.max(0,S.target-t)} to go</small></div>
+   <div class="bar"><i style="width:${Math.min(100,t/S.target*100)}%"></i></div>
+   <div class="hist" aria-label="Round history, latest first">${hist}</div>
+   <div class="ent">
+    <input id="in${i}" data-i="${i}" type="number" inputmode="numeric" enterkeyhint="next" min="0" placeholder="${e.bust?'Bust':'+0'}" value="${e.bust?'':esc(e.v)}" aria-label="${esc(p.name)} points this round">
+    <button type="button" data-a="bust" data-i="${i}" aria-pressed="${e.bust}">Bust</button>
+    <button type="button" data-a="frz" data-i="${i}" aria-pressed="${e.frz}">Freeze</button>
+    <button type="button" data-a="f7" data-i="${i}" aria-pressed="${e.f7}">Flip 7</button>
+   </div></section>`}).join('');
+ $('rn').textContent=rounds()+1;
+ $('tg').textContent=S.target;
+ $('undo').disabled=!rounds();
+ save();
+}
+
+function checkWin(){
+ const tots=S.players.map(total),max=Math.max(...tots);
+ if(S.done||max<S.target)return false;
+ S.done=true;save();
+ const w=tots.map((t,i)=>t===max?i:-1).filter(i=>i>=0);
+ $('wt').textContent=w.map(i=>S.players[i].name).join(' & ')+(w.length>1?' tie!':' wins!');
+ $('wp').textContent=`${max} points after ${rounds()} rounds`;
+ $('win').firstElementChild.style.setProperty('--wc',COLORS[w[0]]);
+ $('win').classList.add('on');$('again').focus();play('win');
+ return true;
+}
+
+function scoreRound(){
+ S.players.forEach((p,i)=>{
+  const e=S.entry[i],n=Math.max(0,parseInt(e.v,10)||0);
+  p.rounds.push(e.bust?{pts:0,bust:true}:{pts:n+(e.f7?15:0),f7:e.f7,frz:e.frz});
+ });
+ S.entry=S.players.map(blank);
+ render();
+ if(!checkWin()){$('in0').focus();play('round')}
+}
+
+board.addEventListener('input',ev=>{
+ const t=ev.target,i=+t.dataset.i;
+ if(t.classList.contains('nm')){S.players[i].name=t.value;save();return}
+ S.entry[i].v=t.value;
+ if(S.entry[i].bust){S.entry[i].bust=false;t.parentNode.querySelector('[data-a=bust]').setAttribute('aria-pressed','false');t.placeholder='+0'}
+ save();
+});
+board.addEventListener('keydown',ev=>{
+ if(!ev.target.id.startsWith('in'))return;
+ const i=+ev.target.dataset.i,n=S.players.length;
+ if(ev.key==='Enter'){ev.preventDefault();if(i<n-1)$('in'+(i+1)).focus();else scoreRound();return}
+ if(ev.key==='Tab'){
+  const j=ev.shiftKey?i-1:i+1;
+  if(j>=0&&j<n){ev.preventDefault();$('in'+j).focus();$('in'+j).select()}
+  else if(!ev.shiftKey){ev.preventDefault();$('score').focus()}
+ }
+});
+board.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;
+ const i=+b.dataset.i,e=S.entry[i],a=b.dataset.a;
+ e[a]=!e[a];
+ if(a==='bust'&&e.bust){e.v='';e.f7=false;e.frz=false}
+ if(a!=='bust'&&e[a])e.bust=false;
+ play(e[a]?a:'tap');
+ render();
+});
+$('score').onclick=scoreRound;
+$('undo').onclick=()=>{
+ if(!rounds())return;
+ S.players.forEach(p=>p.rounds.pop());play('undo');
+ if(Math.max(...S.players.map(total))<S.target)S.done=false;
+ render();
+};
+const restart=()=>{S=fresh(S.players.map(p=>p.name),S.target);render()};
+let armed=0;
+$('new').onclick=()=>{
+ const b=$('new');
+ if(!armed&&rounds()){armed=setTimeout(()=>{armed=0;b.textContent='New game'},3000);b.textContent='Tap again';return}
+ clearTimeout(armed);armed=0;b.textContent='New game';restart();play('tap');
+};
+$('again').onclick=()=>{$('win').classList.remove('on');restart()};
+$('keep').onclick=()=>$('win').classList.remove('on');
+
+// sound toggle
+const sb=$('snd');
+const showSnd=()=>{$('sndt').textContent=muted?'Muted':'Sound on';sb.setAttribute('aria-pressed',String(!muted));sb.title=muted?'Sound is off: tap to turn on':'Sound is on: tap to mute'};
+sb.onclick=()=>{muted=!muted;try{localStorage.setItem(KEY+'-mute',muted?'1':'0')}catch(e){}showSnd();play('tap')};
+showSnd();
+
+// setup
+const PRE=[100,150,200,300];
+function drawSetup(){
+ const n=S.players.length;
+ $('pc').textContent=n;$('pm').disabled=n<=MIN;$('pp').disabled=n>=MAX;
+ $('tgt').value=S.target;
+ $('presets').innerHTML=PRE.map(v=>`<button type="button" data-t="${v}" aria-pressed="${S.target===v}">${v}</button>`).join(' ');
+ $('names').innerHTML=S.players.map((p,i)=>`<input id="sn${i}" data-i="${i}" style="--c:${COLORS[i]}" value="${esc(p.name)}" maxlength="16" aria-label="Player ${i+1} name">`).join('');
+}
+function resize(n){
+ n=Math.max(MIN,Math.min(MAX,n));const r=rounds();
+ while(S.players.length<n){S.players.push({name:'Player '+(S.players.length+1),rounds:Array.from({length:r},()=>({pts:0}))});S.entry.push(blank())}
+ S.players.length=n;S.entry.length=n;
+ render();drawSetup();
+}
+let t0;
+$('setup').onclick=()=>{t0=S.target;drawSetup();$('set').classList.add('on');$('pp').focus()};
+$('pm').onclick=()=>{resize(S.players.length-1);play('tap')};
+$('pp').onclick=()=>{resize(S.players.length+1);play('tap')};
+$('presets').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;S.target=+b.dataset.t;render();drawSetup();play('tap')};
+$('tgt').onchange=ev=>{S.target=Math.max(1,parseInt(ev.target.value,10)||200);render();drawSetup()};
+$('names').oninput=ev=>{S.players[+ev.target.dataset.i].name=ev.target.value;save()};
+const closeSet=()=>{$('set').classList.remove('on');render();if(S.target!==t0){S.done=false;checkWin()}};
+$('sdone').onclick=closeSet;
+$('set').onclick=ev=>{if(ev.target.id==='set')closeSet()};
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('set').classList.contains('on'))closeSet();else $('win').classList.remove('on')}});
+
+render();
+}
+</script>
+</body>
+</html>
