@@ -2,48 +2,107 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Flip 7 score counter</title>
-<meta name="claude:search" content="A one-screen score counter for Flip 7 with two to eight players. Type each player's round points, tabbing from one player to the next, mark a bust, a freeze or the +15 seven-card bonus, then score the round; totals race towards the target on colour bars. Works like a scorepad or tally sheet for card games, with setup for players and target, undo, new game and soft sound effects.">
+<meta name="claude:search" content="A one-screen score counter for Flip 7 with two to eight players, built for phones, tablets and laptops. Tap a player to enter points on a big keypad that can add card values, mark a bust, a freeze or the +15 seven-card bonus, then score the round; totals race towards the target on colour bars. Works like a scorepad or tally sheet for card games, with setup, undo, new game and soft sounds.">
+<meta name="theme-color" content="#e5322d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flip 7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff6e8,#14110f);--card:light-dark(#ffffff,#221d19);--ink:light-dark(#1d1712,#f6eee4);--mute:light-dark(#7a6c5f,#a99a8b);--line:light-dark(#eadcc8,#3a312a);--hot:#e5322d;--ice:#2aa6d9}
+:root{color-scheme:light dark;--bg:light-dark(#fff6e8,#14110f);--card:light-dark(#ffffff,#221d19);--ink:light-dark(#1d1712,#f6eee4);--mute:light-dark(#7a6c5f,#a99a8b);--line:light-dark(#eadcc8,#3a312a);--hot:#e5322d;--ice:#2aa6d9;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.3 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px max(16px,2vw);background:var(--hot);color:#fff}
-h1{font:400 clamp(24px,3.4vw,36px)/1.05 'Lilita One',sans-serif;margin:0}
-#info{font-weight:700;margin-inline-end:auto}
-button{font:800 15px Nunito,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid transparent;cursor:pointer;background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+body{background:var(--bg);color:var(--ink);font:16px/1.3 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;overscroll-behavior:none}
+button{font:800 15px Nunito,sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid transparent;cursor:pointer;background:var(--card);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 button:focus-visible,input:focus-visible{outline:3px solid #2a7de1;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+svg{width:22px;height:22px;flex:none}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,2vw,var(--sr)) 8px max(16px,2vw,var(--sl));background:var(--hot);color:#fff}
+h1{font:400 clamp(22px,3.2vw,34px)/1.05 'Lilita One',sans-serif;margin:0}
+#info{font-weight:700;margin-inline-end:auto;white-space:nowrap}
 header button{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.5)}
-header button:disabled{opacity:.45;cursor:default}
-#score{background:#fff;color:var(--hot)}
-#snd svg{width:22px;height:22px;flex:none}
+header .score{background:#fff;color:var(--hot)}
 #snd[aria-pressed=true]{background:#fff;color:var(--hot);border-color:#fff}
 #snd[aria-pressed=false]{background:#5a1210;border-color:#5a1210;color:#ffd2cf}
 #snd[aria-pressed=true] .off,#snd[aria-pressed=false] .on{display:none}
-main{flex:1;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;padding:12px max(16px,2vw) 14px;min-height:0}
-.p{--c:#888;background:var(--card);border-radius:18px;border-top:10px solid var(--c);padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden;box-shadow:0 2px 0 var(--line)}
+main{flex:1;display:grid;gap:12px;padding:12px max(16px,2vw,var(--sr)) 14px max(16px,2vw,var(--sl));min-height:0}
+footer{display:none}
+/* card mode */
+.p{--c:#888;background:var(--card);border-radius:18px;border-top:10px solid var(--c);padding:12px;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden;box-shadow:0 2px 0 var(--line);container-type:size}
 .p.lead{box-shadow:0 0 0 3px var(--c)}
+.p.act{outline:3px solid var(--ink);outline-offset:2px}
 .nm{font:800 18px Nunito,sans-serif;border:0;border-bottom:2px dashed var(--line);background:none;color:var(--ink);padding:4px 0;width:100%}
-.tot{font:400 clamp(40px,calc(30vw / var(--n)),96px)/1 'Lilita One',sans-serif;color:var(--c)}
+.tot{font:400 clamp(40px,min(26cqw,22cqh),130px)/1 'Lilita One',sans-serif;color:var(--c)}
 .tot small{display:block;font:700 14px Nunito,sans-serif;color:var(--mute);margin-top:4px}
 .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;flex:none}
 .bar i{display:block;height:100%;background:var(--c);transition:width .3s}
-.ent{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:auto}
-.ent input{grid-column:1/-1;font:400 28px 'Lilita One',sans-serif;text-align:center;border:2px solid var(--line);border-radius:12px;padding:6px;background:var(--bg);color:var(--ink);width:100%}
-.ent button{background:var(--bg);border-color:var(--line);padding:0 4px;font-size:15px;width:100%}
-.ent button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
-.ent button[data-a=frz][aria-pressed=true]{background:var(--ice);border-color:var(--ice)}
-.hist{display:flex;flex-wrap:wrap;gap:4px;overflow:hidden;max-height:3.6em;color:var(--mute);font-weight:700;font-size:14px}
+.hist{display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px;overflow:hidden;flex:1 1 0;min-height:0;color:var(--mute);font-weight:700;font-size:14px}
 .hist span{padding:1px 7px;border-radius:8px;background:var(--bg)}
 .hist .b{color:var(--hot)}.hist .f{color:var(--c)}.hist .z{color:var(--ice)}
-.ov{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.55);padding:16px;z-index:2}
+.ent{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:auto}
+.ent input,.chip{grid-column:1/-1;font:400 28px 'Lilita One',sans-serif;text-align:center;border:2px solid var(--line);border-radius:12px;padding:6px;background:var(--bg);color:var(--ink);width:100%;min-height:52px}
+.chip{display:flex;align-items:center;justify-content:center;gap:6px}
+.chip em{font:800 13px Nunito,sans-serif;font-style:normal;padding:2px 7px;border-radius:8px;background:var(--c);color:#fff}
+.chip em.z{background:var(--ice)}.chip em.b{background:var(--hot)}
+.chip .ph{color:var(--mute)}
+.ent button.t{background:var(--bg);border-color:var(--line);padding:0 4px;font-size:15px;width:100%}
+.ent button.t[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.ent button.t[data-a=frz][aria-pressed=true]{background:var(--ice);border-color:var(--ice)}
+@container (max-height:400px){.hist{display:none}}
+@container (max-height:340px){.ent{grid-template-columns:repeat(3,minmax(0,1fr))}.tot small{display:none}.tot{font-size:clamp(36px,20cqw,72px)}}
+@container (max-height:250px){.bar{display:none}.ent input,.chip{min-height:44px;font-size:22px;padding:2px}}
+/* list mode (phones) */
+main.list{display:flex;flex-direction:column;gap:6px;padding-top:8px;padding-bottom:8px}
+.list .r{--c:#888;flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(92px,.9fr);align-items:center;gap:0 12px;background:var(--card);border-radius:14px;border-left:8px solid var(--c);padding:4px 6px 4px 12px;min-height:0;max-height:130px;cursor:pointer;text-align:start}
+.list .r.lead{box-shadow:0 0 0 2px var(--c)}
+.list .r.act{outline:3px solid var(--ink);outline-offset:1px}
+.r .who{display:flex;flex-direction:column;gap:6px}
+.r b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r .bar{height:8px}
+.r .tot{font-size:clamp(28px,8.5vw,44px);text-align:end}
+.r .chip{grid-column:auto;min-height:40px;height:calc(100% - 4px);max-height:60px;font-size:22px;padding:2px 6px;flex-wrap:wrap;gap:3px}
+.r .chip em{font-size:12px;padding:1px 5px}
+@media(max-width:639px){
+ h1{font-size:22px}
+ header .tx{display:none}
+ header button{padding:0;width:44px}
+ header .score{display:none}
+ footer{display:block;padding:0 max(16px,var(--sr)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,var(--sl))}
+ footer button{width:100%;min-height:54px;background:var(--hot);color:#fff;font-size:18px;border-radius:16px}
+}
+/* keypad sheet */
+#pad{position:fixed;left:0;right:0;bottom:0;z-index:3;display:none;justify-content:center;pointer-events:none}
+#pad.on{display:flex}
+.sheet{--c:#888;pointer-events:auto;width:100%;max-width:480px;background:var(--card);border-radius:22px 22px 0 0;border-top:10px solid var(--c);box-shadow:0 -6px 30px rgba(0,0,0,.3);padding:10px max(14px,var(--sr)) calc(12px + env(safe-area-inset-bottom,0px)) max(14px,var(--sl));display:grid;gap:8px}
+.kh{display:grid;grid-template-columns:44px minmax(0,1fr) 44px auto;align-items:center;gap:6px}
+.kh b{font-weight:800;font-size:18px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kh button{padding:0;background:var(--bg);border-color:var(--line)}
+.kh #kdone{padding:0 14px}
+#kshow{display:flex;align-items:baseline;justify-content:center;gap:10px;background:var(--bg);border-radius:14px;padding:6px 10px;min-height:60px}
+#kval{font:400 44px/1.1 'Lilita One',sans-serif;color:var(--c)}
+#kexpr{color:var(--mute);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ktog,.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.keys{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ktog button{background:var(--bg);border-color:var(--line)}
+.ktog button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.ktog button[data-a=frz][aria-pressed=true]{background:var(--ice);border-color:var(--ice)}
+.keys button{min-height:54px;font:400 26px 'Lilita One',sans-serif;background:var(--bg);border-color:var(--line)}
+.keys button:active{background:var(--line)}
+.keys .op{font-size:22px;color:var(--c)}
+.keys .nx{grid-column:span 2;background:var(--c);border-color:var(--c);color:#fff;font:800 17px Nunito,sans-serif}
+@media(max-height:620px){.keys button{min-height:46px}#kshow{min-height:50px}#kval{font-size:36px}}
+/* dialogs */
+.ov{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.55);padding:16px;z-index:4}
 .ov.on{display:grid}
-.box{background:var(--card);border-radius:22px;padding:24px;max-width:440px;width:100%;max-height:100%;overflow:auto;border-top:12px solid var(--wc,var(--hot))}
+.box{background:var(--card);border-radius:22px;padding:22px;max-width:460px;width:100%;max-height:100%;overflow:auto;border-top:12px solid var(--wc,var(--hot))}
 .box h2{font:400 clamp(30px,5vw,44px)/1.05 'Lilita One',sans-serif;margin:0 0 10px}
 #win .box{text-align:center}
 #win p{margin:0 0 18px;color:var(--mute);font-weight:700}
@@ -53,26 +112,12 @@ main{flex:1;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));ga
 .row>span{font-weight:800;margin-inline-end:auto}
 .row output{font:400 28px 'Lilita One',sans-serif;min-width:1.6em;text-align:center}
 .row button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#presets{display:flex;gap:6px;flex-wrap:wrap}
 #tgt{width:5em;font:700 16px Nunito,sans-serif;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-align:center}
-#names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 18px}
+#names{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 18px}
 #names input{font:700 16px Nunito,sans-serif;padding:10px;border:2px solid var(--line);border-left:8px solid var(--c);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
 .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .note{font-size:14px;color:var(--mute);margin:-8px 0 14px}
-@media(max-width:760px){
- main{grid-template-columns:1fr;grid-template-rows:repeat(var(--n),minmax(0,1fr));gap:6px;padding-top:8px}
- .p{border-top:0;border-left:8px solid var(--c);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.5fr);grid-template-rows:auto 1fr;align-items:center;gap:2px 10px;padding:4px 10px}
- .nm{grid-column:1;font-size:16px}
- .tot{grid-column:2;grid-row:1/3;font-size:clamp(30px,8vw,48px);text-align:center}
- .tot small{display:none}
- .bar{grid-column:1;grid-row:2;height:8px}
- .hist{display:none}
- .ent{grid-column:3;grid-row:1/3;margin:0;gap:3px;grid-template-columns:repeat(3,minmax(0,1fr))}
- .ent input{font-size:20px;padding:1px}
- .ent button{min-height:32px;font-size:12px;padding:0 2px}
- h1{font-size:22px}
- header button{padding:0 10px}
-}
-@media(max-height:560px) and (min-width:761px){.hist{display:none}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
 </head>
@@ -80,17 +125,39 @@ main{flex:1;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));ga
 <header>
  <h1>Flip 7 score counter</h1>
  <span id="info">Round <span id="rn">1</span> · to <span id="tg">200</span></span>
- <button id="snd" type="button" aria-pressed="true" title="Toggle sound">
+ <button id="snd" type="button" aria-pressed="true">
   <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
   <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/></svg>
-  <span id="sndt">Sound on</span>
+  <span class="tx" id="sndt">Sound on</span>
  </button>
- <button id="setup" type="button">Setup</button>
- <button id="undo" type="button">Undo</button>
- <button id="new" type="button">New game</button>
- <button id="score" type="button">Score round</button>
+ <button id="setup" type="button" aria-label="Setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg><span class="tx">Setup</span></button>
+ <button id="undo" type="button" aria-label="Undo last round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="tx">Undo</span></button>
+ <button id="new" type="button" aria-label="New game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg><span class="tx" id="newt">New game</span></button>
+ <button class="score" type="button">Score round</button>
 </header>
 <main id="board"></main>
+<footer><button class="score" type="button">Score round</button></footer>
+
+<div id="pad" role="dialog" aria-label="Enter points"><div class="sheet" id="sheet">
+ <div class="kh">
+  <button id="kprev" type="button" aria-label="Previous player"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <b id="kname"></b>
+  <button id="knext" type="button" aria-label="Next player"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button id="kdone" type="button">Done</button>
+ </div>
+ <div id="kshow"><span id="kval">0</span><span id="kexpr"></span></div>
+ <div class="ktog">
+  <button type="button" data-a="bust" aria-pressed="false">Bust</button>
+  <button type="button" data-a="frz" aria-pressed="false">Freeze</button>
+  <button type="button" data-a="f7" aria-pressed="false">Flip 7 +15</button>
+ </div>
+ <div class="keys" id="keys">
+  <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="del" class="op" aria-label="Delete">⌫</button>
+  <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="+" class="op" aria-label="Add another card">+</button>
+  <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="clr" class="op" aria-label="Clear">C</button>
+  <button type="button" data-k="0" style="grid-column:span 2">0</button><button type="button" data-k="nx" class="nx" id="knx">Next player</button>
+ </div>
+</div></div>
 
 <div id="win" class="ov" role="dialog" aria-modal="true" aria-labelledby="wt"><div class="box"><h2 id="wt"></h2><p id="wp"></p><button id="again" class="go" type="button">New game</button> <button id="keep" type="button">Keep playing</button></div></div>
 
@@ -107,7 +174,7 @@ main{flex:1;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));ga
 const COLORS=['#e5322d','#f08a00','#1d9a6c','#2a7de1','#9b3fc8','#d6338a','#7a8a12','#8a5a3c'];
 const KEY='flip7-counter-v1',MIN=2,MAX=8;
 const blank=()=>({v:'',bust:false,f7:false,frz:false});
-const fresh=(names,target)=>({target:target||200,players:(names||[1,2,3,4,5].map(n=>'Player '+n)).map(n=>({name:n,rounds:[]})),entry:(names||[1,2,3,4,5]).map(blank),done:false});
+const fresh=(names,target)=>{names=names||[1,2,3,4,5].map(n=>'Player '+n);return{target:target||200,players:names.map(n=>({name:n,rounds:[]})),entry:names.map(blank),done:false}};
 const ok=x=>x&&Array.isArray(x.players)&&x.players.length>=MIN&&x.players.length<=MAX;
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -121,6 +188,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const total=p=>p.rounds.reduce((a,r)=>a+r.pts,0);
 const rounds=()=>Math.max(0,...S.players.map(p=>p.rounds.length));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const clean=v=>String(v).replace(/[^0-9+]/g,'').replace(/\+{2,}/g,'+').replace(/^\+/,'');
+const sum=v=>String(v).split('+').reduce((a,x)=>a+(parseInt(x,10)||0),0);
+const pts=e=>e.bust?0:sum(e.v)+(e.f7?15:0);
 
 // soft sounds
 let muted=false;try{muted=localStorage.getItem(KEY+'-mute')==='1'}catch(e){}
@@ -132,6 +202,7 @@ function tone(f,t,d,type='triangle',v=.18,f2){
  o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d+.05);
 }
 const SFX={
+ key:()=>tone(1200,0,.04,'sine',.05),
  tap:()=>tone(880,0,.06,'sine',.12),
  bust:()=>{tone(220,0,.35,'sawtooth',.12,90);tone(165,.05,.35,'square',.06,70)},
  frz:()=>[2093,1760,1568,1319].forEach((f,i)=>tone(f,i*.05,.3,'sine',.1)),
@@ -145,28 +216,92 @@ function play(n){
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();SFX[n]()}catch(e){}
 }
 
+// layout: list on phones, a grid of cards elsewhere; keypad on touch screens and phones
+const coarse=matchMedia('(pointer:coarse)');
+let mode='',act=-1;
+const usePad=()=>mode==='list'||coarse.matches;
+function layout(){
+ const W=board.clientWidth,H=board.clientHeight,n=S.players.length,g=12;
+ const m=W<600?'list':'cards';
+ if(m==='cards'){
+  let best=1,bs=-1;
+  for(let c=n;c>=1;c--){const r=Math.ceil(n/c),cw=(W-g*(c-1))/c,ch=(H-g*(r-1))/r,sc=Math.min(cw/170,ch/300,1.4)-(r*c-n)*.02;if(sc>bs+.001){bs=sc;best=c}}
+  const r=Math.ceil(n/best);
+  board.style.gridTemplateColumns=`repeat(${best},minmax(0,1fr))`;board.style.gridTemplateRows=`repeat(${r},minmax(0,1fr))`;
+ }
+ if(m!==mode){mode=m;board.className=m==='list'?'list':'';render()}
+}
+const lo=new ResizeObserver(layout);lo.observe(board);
+coarse.addEventListener?.('change',()=>render());
+
+function chip(e){
+ const tags=(e.bust?'<em class="b">Bust</em>':'')+(e.frz?'<em class="z">Freeze</em>':'')+(e.f7?'<em>+15</em>':'');
+ const v=e.bust?'':e.v===''&&!e.f7?'<span class="ph">+0</span>':'+'+pts(e);
+ return v+tags;
+}
 function render(){
- const tots=S.players.map(total),max=Math.max(...tots);
- board.style.setProperty('--n',S.players.length);
+ const tots=S.players.map(total),max=Math.max(...tots),pad=usePad();
  board.innerHTML=S.players.map((p,i)=>{
-  const e=S.entry[i],t=tots[i];
+  const e=S.entry[i],t=tots[i],cls=(max>0&&t===max?' lead':'')+(i===act?' act':'');
+  if(mode==='list')return `<button type="button" class="r${cls}" data-k="${i}" style="--c:${COLORS[i]}" aria-label="${esc(p.name)}, ${t} points. Enter this round">
+   <span class="who"><b>${esc(p.name)}</b><span class="bar"><i style="width:${Math.min(100,t/S.target*100)}%"></i></span></span>
+   <span class="tot">${t}</span><span class="chip">${chip(e)}</span></button>`;
   const hist=p.rounds.slice().reverse().map(r=>`<span class="${r.bust?'b':r.f7?'f':r.frz?'z':''}">${r.bust?'bust':(r.f7?'★':'')+r.pts+(r.frz?' frozen':'')}</span>`).join('');
-  return `<section class="p${max>0&&t===max?' lead':''}" style="--c:${COLORS[i]}">
+  const entry=pad?`<button type="button" class="chip" id="in${i}" data-k="${i}" aria-label="${esc(p.name)} points this round">${chip(e)}</button>`
+   :`<input id="in${i}" data-i="${i}" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="${e.bust?'Bust':'+0'}" value="${e.bust?'':esc(e.v)}" aria-label="${esc(p.name)} points this round">`;
+  return `<section class="p${cls}" style="--c:${COLORS[i]}">
    <input class="nm" id="nm${i}" data-i="${i}" value="${esc(p.name)}" aria-label="Player ${i+1} name" maxlength="16">
    <div class="tot">${t}<small>${Math.max(0,S.target-t)} to go</small></div>
    <div class="bar"><i style="width:${Math.min(100,t/S.target*100)}%"></i></div>
    <div class="hist" aria-label="Round history, latest first">${hist}</div>
-   <div class="ent">
-    <input id="in${i}" data-i="${i}" type="number" inputmode="numeric" enterkeyhint="next" min="0" placeholder="${e.bust?'Bust':'+0'}" value="${e.bust?'':esc(e.v)}" aria-label="${esc(p.name)} points this round">
-    <button type="button" data-a="bust" data-i="${i}" aria-pressed="${e.bust}">Bust</button>
-    <button type="button" data-a="frz" data-i="${i}" aria-pressed="${e.frz}">Freeze</button>
-    <button type="button" data-a="f7" data-i="${i}" aria-pressed="${e.f7}">Flip 7</button>
+   <div class="ent">${entry}
+    <button type="button" class="t" data-a="bust" data-i="${i}" aria-pressed="${e.bust}">Bust</button>
+    <button type="button" class="t" data-a="frz" data-i="${i}" aria-pressed="${e.frz}">Freeze</button>
+    <button type="button" class="t" data-a="f7" data-i="${i}" aria-pressed="${e.f7}">Flip 7</button>
    </div></section>`}).join('');
  $('rn').textContent=rounds()+1;
  $('tg').textContent=S.target;
  $('undo').disabled=!rounds();
+ document.querySelectorAll('.score').forEach(b=>b.textContent='Score round '+(rounds()+1));
+ if(act>=0)drawPad();
  save();
 }
+
+function toggle(i,a){
+ const e=S.entry[i];e[a]=!e[a];
+ if(a==='bust'&&e.bust){e.v='';e.f7=false;e.frz=false}
+ if(a!=='bust'&&e[a])e.bust=false;
+ play(e[a]?a:'tap');
+}
+
+// keypad
+function openPad(i){act=i;$('pad').classList.add('on');render()}
+function closePad(){act=-1;$('pad').classList.remove('on');render()}
+function drawPad(){
+ const e=S.entry[act],n=S.players.length;
+ $('sheet').style.setProperty('--c',COLORS[act]);
+ $('kname').textContent=S.players[act].name;
+ $('kval').textContent=e.bust?'Bust':pts(e);
+ $('kexpr').textContent=e.bust?'0 points':(e.v.includes('+')?e.v.replace(/\+/g,' + '):'')+(e.f7?(e.v?' + ':'')+'15 bonus':'');
+ document.querySelectorAll('.ktog button').forEach(b=>b.setAttribute('aria-pressed',String(e[b.dataset.a])));
+ $('kprev').disabled=act===0;$('knext').disabled=act===n-1;
+ $('knx').textContent=act<n-1?'Next player':'Score round';
+}
+$('keys').addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;
+ const k=b.dataset.k,e=S.entry[act];
+ if(k==='nx'){if(act<S.players.length-1){act++;play('key');render()}else{closePad();scoreRound()}return}
+ if(k==='del')e.v=e.v.slice(0,-1);
+ else if(k==='clr')e.v='';
+ else if(k==='+'){if(e.v&&!e.v.endsWith('+'))e.v+='+'}
+ else{if(e.v.length<24)e.v=clean(e.v+k)}
+ if(k!=='del'&&k!=='clr'&&e.bust)e.bust=false;
+ play('key');render();
+});
+document.querySelector('.ktog').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b){toggle(act,b.dataset.a);render()}});
+$('kprev').onclick=()=>{if(act>0){act--;render()}};
+$('knext').onclick=()=>{if(act<S.players.length-1){act++;render()}};
+$('kdone').onclick=closePad;
 
 function checkWin(){
  const tots=S.players.map(total),max=Math.max(...tots);
@@ -179,63 +314,56 @@ function checkWin(){
  $('win').classList.add('on');$('again').focus();play('win');
  return true;
 }
-
 function scoreRound(){
- S.players.forEach((p,i)=>{
-  const e=S.entry[i],n=Math.max(0,parseInt(e.v,10)||0);
-  p.rounds.push(e.bust?{pts:0,bust:true}:{pts:n+(e.f7?15:0),f7:e.f7,frz:e.frz});
- });
+ S.players.forEach((p,i)=>{const e=S.entry[i];p.rounds.push(e.bust?{pts:0,bust:true}:{pts:pts(e),f7:e.f7,frz:e.frz})});
  S.entry=S.players.map(blank);
+ if(act>=0){act=-1;$('pad').classList.remove('on')}
  render();
- if(!checkWin()){$('in0').focus();play('round')}
+ if(!checkWin()){if(!usePad())$('in0')?.focus();play('round')}
 }
 
 board.addEventListener('input',ev=>{
  const t=ev.target,i=+t.dataset.i;
  if(t.classList.contains('nm')){S.players[i].name=t.value;save();return}
- S.entry[i].v=t.value;
+ const c=clean(t.value);if(c!==t.value)t.value=c;
+ S.entry[i].v=c;
  if(S.entry[i].bust){S.entry[i].bust=false;t.parentNode.querySelector('[data-a=bust]').setAttribute('aria-pressed','false');t.placeholder='+0'}
  save();
 });
 board.addEventListener('keydown',ev=>{
- if(!ev.target.id.startsWith('in'))return;
+ if(!ev.target.id.startsWith('in')||ev.target.tagName!=='INPUT')return;
  const i=+ev.target.dataset.i,n=S.players.length;
  if(ev.key==='Enter'){ev.preventDefault();if(i<n-1)$('in'+(i+1)).focus();else scoreRound();return}
  if(ev.key==='Tab'){
   const j=ev.shiftKey?i-1:i+1;
   if(j>=0&&j<n){ev.preventDefault();$('in'+j).focus();$('in'+j).select()}
-  else if(!ev.shiftKey){ev.preventDefault();$('score').focus()}
+  else if(!ev.shiftKey){ev.preventDefault();document.querySelector('header .score').focus()}
  }
 });
 board.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;
- const i=+b.dataset.i,e=S.entry[i],a=b.dataset.a;
- e[a]=!e[a];
- if(a==='bust'&&e.bust){e.v='';e.f7=false;e.frz=false}
- if(a!=='bust'&&e[a])e.bust=false;
- play(e[a]?a:'tap');
- render();
+ if(b.dataset.k!==undefined){openPad(+b.dataset.k);play('key');return}
+ if(b.dataset.a){toggle(+b.dataset.i,b.dataset.a);render()}
 });
-$('score').onclick=scoreRound;
+document.querySelectorAll('.score').forEach(b=>b.onclick=scoreRound);
 $('undo').onclick=()=>{
  if(!rounds())return;
  S.players.forEach(p=>p.rounds.pop());play('undo');
  if(Math.max(...S.players.map(total))<S.target)S.done=false;
  render();
 };
-const restart=()=>{S=fresh(S.players.map(p=>p.name),S.target);render()};
+const restart=()=>{S=fresh(S.players.map(p=>p.name),S.target);act=-1;$('pad').classList.remove('on');render()};
 let armed=0;
 $('new').onclick=()=>{
- const b=$('new');
- if(!armed&&rounds()){armed=setTimeout(()=>{armed=0;b.textContent='New game'},3000);b.textContent='Tap again';return}
- clearTimeout(armed);armed=0;b.textContent='New game';restart();play('tap');
+ if(!armed&&rounds()){armed=setTimeout(()=>{armed=0;$('newt').textContent='New game';$('new').style.background=''},3000);$('newt').textContent='Tap again';$('new').style.background='#5a1210';return}
+ clearTimeout(armed);armed=0;$('newt').textContent='New game';$('new').style.background='';restart();play('tap');
 };
 $('again').onclick=()=>{$('win').classList.remove('on');restart()};
 $('keep').onclick=()=>$('win').classList.remove('on');
 
 // sound toggle
 const sb=$('snd');
-const showSnd=()=>{$('sndt').textContent=muted?'Muted':'Sound on';sb.setAttribute('aria-pressed',String(!muted));sb.title=muted?'Sound is off: tap to turn on':'Sound is on: tap to mute'};
+const showSnd=()=>{$('sndt').textContent=muted?'Muted':'Sound on';sb.setAttribute('aria-pressed',String(!muted));sb.setAttribute('aria-label',muted?'Sound is off, tap to turn on':'Sound is on, tap to mute')};
 sb.onclick=()=>{muted=!muted;try{localStorage.setItem(KEY+'-mute',muted?'1':'0')}catch(e){}showSnd();play('tap')};
 showSnd();
 
@@ -245,28 +373,35 @@ function drawSetup(){
  const n=S.players.length;
  $('pc').textContent=n;$('pm').disabled=n<=MIN;$('pp').disabled=n>=MAX;
  $('tgt').value=S.target;
- $('presets').innerHTML=PRE.map(v=>`<button type="button" data-t="${v}" aria-pressed="${S.target===v}">${v}</button>`).join(' ');
- $('names').innerHTML=S.players.map((p,i)=>`<input id="sn${i}" data-i="${i}" style="--c:${COLORS[i]}" value="${esc(p.name)}" maxlength="16" aria-label="Player ${i+1} name">`).join('');
+ $('presets').innerHTML=PRE.map(v=>`<button type="button" data-t="${v}" aria-pressed="${S.target===v}">${v}</button>`).join('');
+ $('names').innerHTML=S.players.map((p,i)=>`<input id="sn${i}" data-i="${i}" style="--c:${COLORS[i]}" value="${esc(p.name)}" maxlength="16" aria-label="Player ${i+1} name" enterkeyhint="done">`).join('');
 }
 function resize(n){
  n=Math.max(MIN,Math.min(MAX,n));const r=rounds();
  while(S.players.length<n){S.players.push({name:'Player '+(S.players.length+1),rounds:Array.from({length:r},()=>({pts:0}))});S.entry.push(blank())}
  S.players.length=n;S.entry.length=n;
- render();drawSetup();
+ layout();render();drawSetup();
 }
 let t0;
-$('setup').onclick=()=>{t0=S.target;drawSetup();$('set').classList.add('on');$('pp').focus()};
+$('setup').onclick=()=>{t0=S.target;if(act>=0)closePad();drawSetup();$('set').classList.add('on');$('sdone').focus()};
 $('pm').onclick=()=>{resize(S.players.length-1);play('tap')};
 $('pp').onclick=()=>{resize(S.players.length+1);play('tap')};
 $('presets').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;S.target=+b.dataset.t;render();drawSetup();play('tap')};
 $('tgt').onchange=ev=>{S.target=Math.max(1,parseInt(ev.target.value,10)||200);render();drawSetup()};
 $('names').oninput=ev=>{S.players[+ev.target.dataset.i].name=ev.target.value;save()};
-const closeSet=()=>{$('set').classList.remove('on');render();if(S.target!==t0){S.done=false;checkWin()}};
+$('names').onkeydown=ev=>{if(ev.key==='Enter')ev.target.blur()};
+const closeSet=()=>{document.activeElement?.blur?.();$('set').classList.remove('on');render();if(S.target!==t0){S.done=false;checkWin()}};
 $('sdone').onclick=closeSet;
 $('set').onclick=ev=>{if(ev.target.id==='set')closeSet()};
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){if($('set').classList.contains('on'))closeSet();else $('win').classList.remove('on')}});
+document.addEventListener('keydown',ev=>{
+ if(ev.key==='Escape'){if($('set').classList.contains('on'))closeSet();else if(act>=0)closePad();else $('win').classList.remove('on');return}
+ if(act<0||ev.target.tagName==='INPUT')return;
+ const k=/^[0-9+]$/.test(ev.key)?ev.key:ev.key==='Backspace'?'del':ev.key==='Enter'?'nx':null;
+ if(k){ev.preventDefault();document.querySelector(`#keys [data-k="${k}"]`)?.click()}
+});
 
-render();
+layout();
+if(!mode){mode='cards';render()}
 }
 </script>
 </body>
